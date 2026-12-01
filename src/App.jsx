@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import {
   Box,
   Container,
@@ -63,6 +63,8 @@ import { defaultFilters, FILTER_PREFERENCES_KEY, readFilterPreferences, validate
 import { notifyStudyChange, REMOTE_STUDY_CHANGE } from './utils/syncEvents.js'
 import { isImportedDataset, setImportedDataset } from './utils/studyDataset.js'
 
+const ShogiDialog = lazy(() => import('./components/ShogiDialog.jsx'))
+
 const defaultServices = {
   getUsedWordIdsFromLocalStorage, saveUsedWordIdsToLocalStorage, clearUsedWordIdsFromLocalStorage,
   getCheckedWordIdsFromCookie, saveCheckedWordIdsToCookie,
@@ -77,6 +79,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
     getTotalQuizCountFromLocalStorage, saveTotalQuizCountToLocalStorage,
     readFilterPreferences, validateFilters, FILTER_PREFERENCES_KEY,
   } = dataset?.services ?? defaultServices
+  const [shogi, setShogi] = useState(null)
   const [initialPreferences] = useState(readFilterPreferences)
   const activePreferences = useRef(initialPreferences)
   const [words, setWords] = useState([]) // 全単語データ
@@ -785,7 +788,10 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
             )}
           </Box>
 
-          <WordSearch words={words} onSelectWord={handleSearchWordSelect} />
+          <WordSearch words={words} onSelectWord={handleSearchWordSelect} onShogi={() => setShogi(true)} />
+          {shogi !== null && <Suspense fallback={null}>
+            <ShogiDialog isOpen={shogi} onClose={() => setShogi(false)} />
+          </Suspense>}
 
           {/* 単語カード */}
           {currentWord && (

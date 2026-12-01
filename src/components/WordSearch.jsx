@@ -13,7 +13,7 @@ import {
 import { CloseIcon, SearchIcon } from '@chakra-ui/icons'
 import { searchEnglishWords } from '../utils/quizLogic'
 
-export function WordSearch({ words, onSelectWord }) {
+export function WordSearch({ words, onSelectWord, onShogi }) {
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const results = searchEnglishWords(words, query)
@@ -31,7 +31,13 @@ export function WordSearch({ words, onSelectWord }) {
 
   return (
     <Box position="relative" w="full" maxW="520px" mx="auto" zIndex={2}>
-      <FormControl>
+      <FormControl as="form" onSubmit={(event) => {
+        event.preventDefault()
+        if (query.trim().toLowerCase() === '/shogi') {
+          handleClear()
+          onShogi()
+        }
+      }}>
         <FormLabel fontSize="sm" mb={1}>英単語を検索</FormLabel>
         <InputGroup>
           <Input
@@ -45,6 +51,7 @@ export function WordSearch({ words, onSelectWord }) {
             bg="white"
             aria-label="英単語を検索"
             autoComplete="off"
+            enterKeyHint="go"
           />
           <InputRightElement>
             {query ? (
