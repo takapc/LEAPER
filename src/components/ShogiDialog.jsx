@@ -1,9 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Alert, Box, Button, FormControl, FormLabel, Grid, HStack, Input, Modal, ModalBody,
+  Alert, Box, Button, FormControl, FormLabel, Grid, HStack, Image, Input, Modal, ModalBody,
   ModalCloseButton, ModalContent, ModalHeader, ModalOverlay, Stack, Text,
 } from '@chakra-ui/react'
 import { handPieces, inCheck, pieceNames, shogiMoveChoices } from '../utils/shogi.js'
+
+const pieceImages = {
+  K: 'king', R: 'rook', B: 'bishop', G: 'gold', S: 'silver', N: 'knight', L: 'lance', P: 'pawn',
+  '+R': 'dragon', '+B': 'horse', '+S': 'promoted-silver', '+N': 'promoted-knight',
+  '+L': 'promoted-lance', '+P': 'tokin',
+}
+
+function ShogiPiece({ kind, size, reversed }) {
+  return <Image src={`${import.meta.env.BASE_URL}shogi/${pieceImages[kind]}.webp`}
+    alt="" boxSize={size} flexShrink={0} objectFit="contain" draggable={false}
+    transform={reversed ? 'rotate(180deg)' : undefined}
+    fallback={<Box as="span">{pieceNames[kind]}</Box>} />
+}
 
 const sideNames = ['先手', '後手']
 const squares = Array.from({ length: 81 }, (_, index) => index)
@@ -129,9 +142,12 @@ export default function ShogiDialog({ isOpen, onClose }) {
         <Text fontSize="sm">{sideNames[side]}の持駒</Text>
         {pieces.length ? pieces.map((kind) => (
           <Button key={kind} size="sm" minH="36px" isDisabled={!canMove || side !== room.side}
+            gap={1} px={2}
+            aria-label={`${sideNames[side]}の持駒 ${pieceNames[kind]}${game.hands[side][kind]}枚`}
             aria-pressed={side === room.side && selection?.drop === kind}
             onClick={() => setSelection(selection?.drop === kind ? null : { drop: kind })}>
-            {pieceNames[kind]}{game.hands[side][kind]}
+            <ShogiPiece kind={kind} size="28px" />
+            {game.hands[side][kind]}
           </Button>
         )) : <Text fontSize="sm">なし</Text>}
       </HStack>
@@ -191,7 +207,8 @@ export default function ShogiDialog({ isOpen, onClose }) {
                   const selected = selection?.from === square
                   const destination = destinations.has(square)
                   const lastMove = game.lastMove?.to === square
-                  const label = pieceNames[piece?.slice(1)]
+                  const kind = piece?.slice(1)
+                  const label = pieceNames[kind]
                   return (
                     <Button key={square} h="auto" aspectRatio="1" minW={0} p={0} borderRadius={0}
                       borderRight="1px solid" borderBottom="1px solid" borderColor="orange.900"
@@ -200,10 +217,9 @@ export default function ShogiDialog({ isOpen, onClose }) {
                       isDisabled={!canMove || (!owned && !destination)} onClick={() => selectSquare(square)}
                       aria-pressed={selected}
                       aria-label={`${9 - square % 9}筋${Math.floor(square / 9) + 1}段 ${piece ? sideNames[Number(piece[0])] + label : '空き'}${destination ? '・移動先' : ''}`}>
-                      <Box as="span" transform={piece && !owned ? 'rotate(180deg)' : undefined}
-                        fontSize={label?.length === 2 ? { base: 'xs', sm: 'sm' } : { base: 'md', sm: 'xl' }}>
-                        {label || (destination ? '・' : '')}
-                      </Box>
+                      {piece
+                        ? <ShogiPiece kind={kind} size="94%" reversed={!owned} />
+                        : destination && <Box as="span" aria-hidden="true">・</Box>}
                     </Button>
                   )
                 })}
