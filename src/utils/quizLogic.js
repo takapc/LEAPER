@@ -131,18 +131,23 @@ export function filterWordsByCriteria(words, {
 }
 
 export function searchEnglishWords(words, query, limit = 10) {
-  const normalizedQuery = query.trim().toLocaleLowerCase('en')
-  if (!normalizedQuery || !/[a-z]/.test(normalizedQuery)) return []
+  if (!/[a-z]/i.test(query)) return []
+  return searchWords(words, query, 'en', limit)
+}
+
+export function searchWords(words, query, language, limit = 10) {
+  const normalizedQuery = query.trim().toLocaleLowerCase(language)
+  if (!normalizedQuery) return []
 
   return words
-    .filter((word) => word.word.toLocaleLowerCase('en').includes(normalizedQuery))
+    .filter((word) => word.word.toLocaleLowerCase(language).includes(normalizedQuery))
     .sort((a, b) => {
-      const aWord = a.word.toLocaleLowerCase('en')
-      const bWord = b.word.toLocaleLowerCase('en')
+      const aWord = a.word.toLocaleLowerCase(language)
+      const bWord = b.word.toLocaleLowerCase(language)
       const aStartsWith = aWord.startsWith(normalizedQuery)
       const bStartsWith = bWord.startsWith(normalizedQuery)
       if (aStartsWith !== bStartsWith) return aStartsWith ? -1 : 1
-      return aWord.localeCompare(bWord, 'en')
+      return aWord.localeCompare(bWord, language)
     })
     .slice(0, limit)
 }

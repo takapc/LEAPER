@@ -1,4 +1,5 @@
 import { defaultFilters, validateFilters } from './browserData.js'
+import { createLocalDatasetStore } from './localDatasetStore.js'
 
 export const KIKUTAN_PREFIX = 'leaper:kikutan-super:'
 export const KIKUTAN_WORDS_PER_WEEK = 112
@@ -81,45 +82,26 @@ export function validateKikutanFilters(value) {
 }
 
 export function createKikutanStore(getStorage = () => localStorage) {
-  const read = (key, fallback) => {
-    try { return JSON.parse(getStorage().getItem(KIKUTAN_PREFIX + key)) ?? fallback } catch { return fallback }
-  }
-  const write = (key, value) => { getStorage().setItem(KIKUTAN_PREFIX + key, JSON.stringify(value)) }
-  const safeWrite = (key, value) => { try { write(key, value) } catch { /* Keep the active session usable. */ } }
-  const ids = (key) => {
-    const value = read(key, [])
-    return Array.isArray(value) ? [...new Set(value.filter((id) => Number.isSafeInteger(id) && id > 0))] : []
-  }
+  const store = createLocalDatasetStore(KIKUTAN_PREFIX, getStorage, validateKikutanFilters)
   return {
+    ...store,
     readData() {
-      const value = read('data', [])
+      const value = store.read('data', [])
       if (value.length === 0) return []
       return validateKikutanData(value)
     },
     importData(incoming) {
       const merged = mergeKikutanData(this.readData(), incoming)
-      write('data', merged) // Failure must not be presented as a successful persistent import.
+      store.write('data', merged) // Failure must not be presented as a successful persistent import.
       return merged
     },
-    getUsedWordIdsFromLocalStorage: () => ids('used'),
-    saveUsedWordIdsToLocalStorage: (value) => safeWrite('used', value),
-    clearUsedWordIdsFromLocalStorage: () => safeWrite('used', []),
-    getCheckedWordIdsFromCookie: () => ids('checked'),
-    saveCheckedWordIdsToCookie: (value) => safeWrite('checked', value),
-    getTotalQuizCountFromLocalStorage: () => {
-      const value = read('total', 0)
-      return Number.isSafeInteger(value) && value >= 0 ? value : 0
-    },
-    saveTotalQuizCountToLocalStorage: (value) => safeWrite('total', value),
     readFilterPreferences: () => {
       try {
-        const preferences = validateKikutanFilters(read('filters', defaultFilters()))
-        const ranges = getKikutanWeekRanges(read('data', []))
+        const preferences = store.readFilterPreferences()
+        const ranges = getKikutanWeekRanges(store.read('data', []))
         return { ...preferences, selectedParts: preferences.selectedParts.filter((key) => Object.hasOwn(ranges, key)) }
       } catch { return defaultFilters() }
     },
-    validateFilters: validateKikutanFilters,
-    FILTER_PREFERENCES_KEY: KIKUTAN_PREFIX + 'filters',
   }
 }
 

@@ -3,6 +3,7 @@ import { Badge, Box, Button, IconButton, FormControl, FormLabel, HStack, Modal, 
 import { SettingsIcon } from '@chakra-ui/icons'
 import App from './App'
 import { KikutanQuiz } from './components/KikutanQuiz'
+import { KobunQuiz } from './components/KobunQuiz'
 import { SvlQuiz } from './components/SvlQuiz'
 import { InorganicQuiz } from './components/InorganicQuiz'
 import { levelLabel, readStudySettings, saveStudySettings, SVL_LEVELS } from './utils/svlData'
@@ -10,6 +11,7 @@ import { BrowserSyncSettings } from './components/BrowserSyncSettings'
 import { AdminSettings } from './components/AdminSettings'
 import { browserSyncClient } from './utils/browserSync.js'
 import { REMOTE_STUDY_CHANGE } from './utils/syncEvents.js'
+import { KOBUN_TITLE } from './utils/kobunData.js'
 
 export default function StudyApp() {
   const [settings, setSettings] = useState(readStudySettings)
@@ -37,6 +39,7 @@ export default function StudyApp() {
     'kikutan-super': <KikutanQuiz restoreOnly={restoreOnly} />,
     svl: <SvlQuiz key={settings.level} level={settings.level} restoreOnly={restoreOnly} />,
     inorganic: <InorganicQuiz />,
+    'kobun-325': <KobunQuiz restoreOnly={restoreOnly} />,
   }[settings.mode]
 
   return (
@@ -69,6 +72,7 @@ export default function StudyApp() {
                   <Stack spacing={4}>
                     <Radio value="leap" ref={initialFocusRef}>LEAP</Radio>
                     <Radio value="kikutan-super">キクタンSuper</Radio>
+                    <Radio value="kobun-325">{KOBUN_TITLE}</Radio>
                     <Radio value="svl"><HStack><Text>SVL12000</Text><Badge colorScheme="purple">ベータ</Badge></HStack></Radio>
                     <Radio value="inorganic">無機化学</Radio>
                   </Stack>

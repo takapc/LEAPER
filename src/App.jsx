@@ -126,6 +126,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
 
   const partRanges = dataset?.partRanges ?? (dataset ? {} : PART_RANGES)
   const rangeGroupLabel = dataset?.rangeGroupLabel ?? 'Part'
+  const supportsPartOfSpeech = !dataset?.partOfSpeechLabels || Object.keys(dataset.partOfSpeechLabels).length > 0
 
   // 背景色とテキスト色の設定
   const bgColor = useColorModeValue('gray.50', 'gray.900')
@@ -735,7 +736,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
           {/* ヘッダー */}
           <Box textAlign="center">
             <Heading as="h1" size={{ base: 'lg', md: 'xl' }} mb={2} pr={{ base: 12, md: 16 }} minH="44px">
-              {dataset ? 'キクタンSuper' : 'LEAP 英単語クイズ'}
+              {dataset?.title ?? 'LEAP 英単語クイズ'}
             </Heading>
             <Text color="gray.600" fontSize="sm">
                 {isRangeActive ? (
@@ -788,7 +789,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
             )}
           </Box>
 
-          <WordSearch words={words} onSelectWord={handleSearchWordSelect} onShogi={() => setShogi(true)} />
+          <WordSearch words={words} onSelectWord={handleSearchWordSelect} language={dataset?.language} onShogi={() => setShogi(true)} />
           {shogi !== null && <Suspense fallback={null}>
             <ShogiDialog isOpen={shogi} onClose={() => setShogi(false)} />
           </Suspense>}
@@ -847,7 +848,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
                     >
                       {currentWord.word}
                     </Text>
-                    <PronounceButton word={currentWord.word} />
+                    {dataset?.language !== 'ja' && <PronounceButton word={currentWord.word} />}
                   </Flex>
 
                   {/* 区切り線 */}
@@ -954,7 +955,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
 
           {/* カード補助操作 */}
           <HStack spacing={3} justify="center" flexWrap="wrap" w="full">
-            <Button
+            {supportsPartOfSpeech && <Button
               onClick={() => setIsPartOfSpeechHintEnabled((enabled) => !enabled)}
               colorScheme="blue"
               variant={isPartOfSpeechHintEnabled ? 'solid' : 'outline'}
@@ -964,7 +965,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
               aria-pressed={isPartOfSpeechHintEnabled}
             >
               品詞ヒント {isPartOfSpeechHintEnabled ? 'ON' : 'OFF'}
-            </Button>
+            </Button>}
             <Button
               onClick={handleStartAutoPlay}
               colorScheme="purple"
@@ -1062,10 +1063,10 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
           <VStack spacing={2} textAlign="center" mt={4}>
             {dataset ? dataControl : <DataImporter onDataImported={handleDataImported} />}
             <Text fontSize="xs" color="gray.500">
-              {dataset ? '追加データは上のファイル選択から読み込めます' : 'データを更新する場合は「データをインポート」からJSONファイルを読み込めます'}
+              {dataset?.language !== 'ja' && (dataset ? '追加データは上のファイル選択から読み込めます' : 'データを更新する場合は「データをインポート」からJSONファイルを読み込めます')}
             </Text>
             <Text fontSize="xs" color="gray.500">
-              {dataset ? 'データ出典: キクタンSuper（端末内のJSON）' : 'データ出典: 受かる英語 - LEAP 改訂版 単語一覧'}
+              データ出典: {dataset?.source ?? '受かる英語 - LEAP 改訂版 単語一覧'}
             </Text>
             <Text fontSize="xs" color="gray.500" fontWeight="semibold">
               LEAPER ver{packageJson.version}

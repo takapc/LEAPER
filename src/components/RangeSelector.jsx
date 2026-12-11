@@ -154,7 +154,7 @@ export function RangeSelector({
                   <Text fontSize="sm" fontWeight="bold">選んだタグをすべて満たす単語を出題</Text>
                   <Text fontSize="xs" color="gray.600" mt={1}>{Object.keys(partRanges).length ? `${rangeGroupLabel}・詳細範囲とも組み合わせられます。` : '番号の詳細範囲と組み合わせられます。'}</Text>
                 </Box>
-                <Box role="group" aria-labelledby="part-of-speech-tags">
+                {Object.keys(partOfSpeechLabels).length > 0 && <Box role="group" aria-labelledby="part-of-speech-tags">
                   <Text id="part-of-speech-tags" fontSize="sm" fontWeight="bold" mb={2}>品詞</Text>
                   <SimpleGrid columns={{ base: 3, sm: 4, md: 5 }} spacing={2}>
                     {Object.entries(partOfSpeechLabels).map(([key, label]) => {
@@ -176,7 +176,7 @@ export function RangeSelector({
                       )
                     })}
                   </SimpleGrid>
-                </Box>
+                </Box>}
                 <Box role="group" aria-labelledby="word-feature-tags">
                   <Text id="word-feature-tags" fontSize="sm" fontWeight="bold" mb={2}>単語の特徴</Text>
                   <HStack spacing={2} flexWrap="wrap">
@@ -200,7 +200,7 @@ export function RangeSelector({
                     })}
                   </HStack>
                   <Text id="meaning-count-help" fontSize="xs" color="gray.600" mt={2}>
-                    多義語は登録された意味が2つ以上。同じ品詞の意味も数えます。
+                    多義語は登録された意味が2つ以上。{Object.keys(partOfSpeechLabels).length > 0 && '同じ品詞の意味も数えます。'}
                   </Text>
                 </Box>
                 <HStack justify="space-between" p={3} bg="gray.50" borderRadius="md">
