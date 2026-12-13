@@ -13,7 +13,7 @@ import {
 import { CloseIcon, SearchIcon } from '@chakra-ui/icons'
 import { searchEnglishWords, searchWords } from '../utils/quizLogic'
 
-export function WordSearch({ words, onSelectWord, onShogi, language = 'en' }) {
+export function WordSearch({ words, onSelectWord, onShogi, searchLabel, searchExample, language = 'en' }) {
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const isJapanese = language === 'ja'
@@ -40,7 +40,7 @@ export function WordSearch({ words, onSelectWord, onShogi, language = 'en' }) {
           onShogi()
         }
       }}>
-        <FormLabel htmlFor="word-search" fontSize="sm" mb={1}>{label}</FormLabel>
+        <FormLabel htmlFor="word-search" fontSize="sm" mb={1}>{searchLabel ?? label}</FormLabel>
         <InputGroup>
           <Input
             id="word-search"
@@ -50,7 +50,7 @@ export function WordSearch({ words, onSelectWord, onShogi, language = 'en' }) {
               setIsOpen(true)
             }}
             onFocus={() => setIsOpen(true)}
-            placeholder={isJapanese ? '例: たまふ' : '例: agree'}
+            placeholder={searchExample ?? (isJapanese ? '例: たまふ' : '例: agree')}
             bg="white"
             autoComplete="off"
             enterKeyHint="go"

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Badge, Box, Button, IconButton, FormControl, FormLabel, HStack, Modal, ModalBody, ModalCloseButton, ModalContent, ModalFooter, ModalHeader, ModalOverlay, Radio, RadioGroup, Select, Stack, Text, useColorModeValue } from '@chakra-ui/react'
 import { SettingsIcon } from '@chakra-ui/icons'
 import App from './App'
+import idioms from './data/idioms.json'
+import { createIdiomStore } from './utils/idiomData.js'
 import { KikutanQuiz } from './components/KikutanQuiz'
 import { KobunQuiz } from './components/KobunQuiz'
 import { SvlQuiz } from './components/SvlQuiz'
@@ -12,6 +14,16 @@ import { AdminSettings } from './components/AdminSettings'
 import { browserSyncClient } from './utils/browserSync.js'
 import { REMOTE_STUDY_CHANGE } from './utils/syncEvents.js'
 import { KOBUN_TITLE } from './utils/kobunData.js'
+
+const idiomDataset = {
+  title: 'イディオム',
+  words: idioms,
+  services: createIdiomStore(idioms.length),
+  partOfSpeechLabels: {},
+  searchLabel: 'イディオムを検索',
+  searchExample: '例: look up',
+  source: 'Next Stage Part 3「イディオムリスト」',
+}
 
 export default function StudyApp() {
   const [settings, setSettings] = useState(readStudySettings)
@@ -35,6 +47,7 @@ export default function StudyApp() {
     return () => window.removeEventListener(REMOTE_STUDY_CHANGE, receive)
   }, [])
   const quiz = {
+    idioms: <App key="idioms" dataset={idiomDataset} restoreOnly={restoreOnly} />,
     leap: <App restoreOnly={restoreOnly} />,
     'kikutan-super': <KikutanQuiz restoreOnly={restoreOnly} />,
     svl: <SvlQuiz key={settings.level} level={settings.level} restoreOnly={restoreOnly} />,
@@ -72,6 +85,7 @@ export default function StudyApp() {
                   <Stack spacing={4}>
                     <Radio value="leap" ref={initialFocusRef}>LEAP</Radio>
                     <Radio value="kikutan-super">キクタンSuper</Radio>
+                    <Radio value="idioms">{idiomDataset.title}</Radio>
                     <Radio value="kobun-325">{KOBUN_TITLE}</Radio>
                     <Radio value="svl"><HStack><Text>SVL12000</Text><Badge colorScheme="purple">ベータ</Badge></HStack></Radio>
                     <Radio value="inorganic">無機化学</Radio>

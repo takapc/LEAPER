@@ -1,6 +1,6 @@
 import { PART_RANGES, WORD_TAG_LABELS } from './quizLogic.js'
 
-export const STUDY_MODES = ['leap', 'svl', 'kikutan-super', 'inorganic', 'kobun-325']
+export const STUDY_MODES = ['leap', 'svl', 'kikutan-super', 'inorganic', 'kobun-325', 'idioms']
 export const FILTER_PREFERENCES_KEY = 'leaperFilterPreferences'
 export const SHARED_STORAGE_KEYS = ['leaperStudySettings', FILTER_PREFERENCES_KEY, 'leapUsedWordIds', 'leapCheckedWordIds', 'leapTotalQuizCount']
 

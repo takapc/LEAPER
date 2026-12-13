@@ -789,7 +789,8 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
             )}
           </Box>
 
-          <WordSearch words={words} onSelectWord={handleSearchWordSelect} language={dataset?.language} onShogi={() => setShogi(true)} />
+          <WordSearch words={words} onSelectWord={handleSearchWordSelect} language={dataset?.language}
+            searchLabel={dataset?.searchLabel} searchExample={dataset?.searchExample} onShogi={() => setShogi(true)} />
           {shogi !== null && <Suspense fallback={null}>
             <ShogiDialog isOpen={shogi} onClose={() => setShogi(false)} />
           </Suspense>}
@@ -823,7 +824,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
                       onClick={toggleCurrentWordChecked}
                     />
                     <Text fontSize="sm" color="gray.500">
-                      No. {currentWord.id}
+                      {Array.isArray(currentWord.refs) && `教材 ${currentWord.refs.join('・')} ｜ `}No. {currentWord.id}
                     </Text>
                   </HStack>
 
@@ -1063,7 +1064,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
           <VStack spacing={2} textAlign="center" mt={4}>
             {dataset ? dataControl : <DataImporter onDataImported={handleDataImported} />}
             <Text fontSize="xs" color="gray.500">
-              {dataset?.language !== 'ja' && (dataset ? '追加データは上のファイル選択から読み込めます' : 'データを更新する場合は「データをインポート」からJSONファイルを読み込めます')}
+              {dataset?.language !== 'ja' && (!dataset || dataControl) && (dataset ? '追加データは上のファイル選択から読み込めます' : 'データを更新する場合は「データをインポート」からJSONファイルを読み込めます')}
             </Text>
             <Text fontSize="xs" color="gray.500">
               データ出典: {dataset?.source ?? '受かる英語 - LEAP 改訂版 単語一覧'}
