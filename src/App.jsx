@@ -98,7 +98,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
   const [navigation, setNavigation] = useState({ history: [], index: -1 })
   const { history: wordHistory, index: historyIndex } = navigation
   const canGoPrevious = historyIndex > 0
-  const toast = useToast() // モダンなトースト通知用
+  const toast = useToast({ position: dataset?.custom ? 'bottom' : 'top' }) // モダンなトースト通知用
 
   // 範囲指定の状態
   const [startRange, setStartRange] = useState(initialPreferences.range?.start.toString() || '')
@@ -121,6 +121,8 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
   const AUTO_PLAY_MS = 3000
   const AUTO_PLAY_REVEAL_MS = 1500
 
+  const custom = dataset?.custom
+  const unit = custom ? '問' : '語'
   const partRanges = dataset ? {} : PART_RANGES
 
   // 背景色とテキスト色の設定
@@ -519,7 +521,6 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
         status: 'info',
         duration: 4000,
         isClosable: true,
-        position: 'top',
       })
 
       // リセット後は、その範囲（または全体）から改めてランダムに1問出題
@@ -730,8 +731,8 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
         <VStack spacing={6} align="stretch">
           {/* ヘッダー */}
           <Box textAlign="center">
-            <Heading as="h1" size={{ base: 'lg', md: 'xl' }} mb={2} pr={{ base: 12, md: 16 }} minH="44px">
-              {dataset ? 'キクタンSuper' : 'LEAP 英単語クイズ'}
+            <Heading as="h1" size={{ base: 'lg', md: 'xl' }} mb={2} pr={{ base: 12, md: 16 }} minH="44px" overflowWrap="anywhere">
+              {custom ? dataset.title : dataset ? 'キクタンSuper' : 'LEAP 英単語クイズ'}
             </Heading>
             <Text color="gray.600" fontSize="sm">
                 {isRangeActive ? (
@@ -742,19 +743,19 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
                       </>
                     ) : (
                       <>
-                        No. {appliedRange.start}～{appliedRange.end} ({filteredWords.length}語)
+                        No. {appliedRange.start}～{appliedRange.end} ({filteredWords.length}{unit})
                       </>
                     )}
                   </>
                 ) : (
-                  <>全{words.length}語からランダムに出題</>
+                  <>全{words.length}{unit}からランダムに出題</>
                 )}
                 {isCheckedOnlyActive && <> ・ 間違えた問題のみ</>}
                 {selectedTags.length > 0 && <> ・ {selectedTags.map((tag) => WORD_TAG_LABELS[tag]).join('・')}</>}
             </Text>
             <HStack justify="center" spacing={3} mt={1} flexWrap="wrap">
               <Text color="teal.600" fontSize="sm" fontWeight="bold">
-                あなたの累計 {totalQuizCount.toLocaleString()}語
+                あなたの累計 {totalQuizCount.toLocaleString()}{unit}
               </Text>
               <Text color="purple.600" fontSize="sm" fontWeight="bold">
                 {globalQuizCountStatus === 'ready'
@@ -784,7 +785,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
             )}
           </Box>
 
-          <WordSearch words={words} onSelectWord={handleSearchWordSelect} />
+          <WordSearch custom={custom} words={words} onSelectWord={handleSearchWordSelect} />
 
           {/* 単語カード */}
           {currentWord && (
@@ -834,13 +835,14 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
                       letterSpacing="wide"
                       wordBreak="break-word"
                       textAlign="center"
-                      lineHeight="1"
+                      whiteSpace={custom ? 'pre-wrap' : undefined}
+                      lineHeight={custom ? '1.4' : '1'}
                       display="inline-flex"
                       alignItems="center"
                     >
                       {currentWord.word}
                     </Text>
-                    <PronounceButton word={currentWord.word} />
+                    {!custom && <PronounceButton word={currentWord.word} />}
                   </Flex>
 
                   {/* 区切り線 */}
@@ -857,7 +859,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
                     {showAnswer ? (
                       <>
                         <Text fontSize="sm" color="gray.500" mb={2}>
-                          意味
+                          {custom ? '答え' : '意味'}
                         </Text>
                         <Box flex="1" overflowY="auto" overflowWrap="anywhere">
                           <VStack align="stretch" spacing={2}>
@@ -865,6 +867,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
                               <Text
                                 key={index}
                                 fontSize={{ base: 'md', md: 'lg' }}
+                                whiteSpace={custom ? 'pre-wrap' : undefined}
                                 lineHeight="tall"
                               >
                                 {line}
@@ -947,7 +950,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
 
           {/* カード補助操作 */}
           <HStack spacing={3} justify="center" flexWrap="wrap" w="full">
-            <Button
+            {!custom && <Button
               onClick={() => setIsPartOfSpeechHintEnabled((enabled) => !enabled)}
               colorScheme="blue"
               variant={isPartOfSpeechHintEnabled ? 'solid' : 'outline'}
@@ -957,7 +960,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
               aria-pressed={isPartOfSpeechHintEnabled}
             >
               品詞ヒント {isPartOfSpeechHintEnabled ? 'ON' : 'OFF'}
-            </Button>
+            </Button>}
             <Button
               onClick={handleStartAutoPlay}
               colorScheme="purple"
@@ -977,13 +980,14 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
 
           {/* 範囲指定パネル */}
           <RangeSelector
+            custom={custom}
             partOfSpeechLabels={dataset?.partOfSpeechLabels}
             cardBg={cardBg}
             checkedWordCount={checkedWordIds.length}
             endRange={endRange}
             isRangeActive={isRangeActive}
             isCheckedOnlyActive={isCheckedOnlyActive}
-            maxWordId={words.length > 0 ? Math.max(...words.map((word) => word.id)) : 0}
+            maxWordId={words.length > 0 ? words.reduce((max, word) => Math.max(max, word.id), 0) : 0}
             onApplyRange={() => applyRange()}
             onEndRangeChange={(value) => {
               setEndRange(value)
@@ -1054,10 +1058,10 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
           <VStack spacing={2} textAlign="center" mt={4}>
             {dataset ? dataControl : <DataImporter onDataImported={handleDataImported} />}
             <Text fontSize="xs" color="gray.500">
-              {dataset ? '追加データは上のファイル選択から読み込めます' : 'データを更新する場合は「データをインポート」からJSONファイルを読み込めます'}
+              {custom ? '設定から教材を追加・切り替えできます' : dataset ? '追加データは上のファイル選択から読み込めます' : 'データを更新する場合は「データをインポート」からJSONファイルを読み込めます'}
             </Text>
             <Text fontSize="xs" color="gray.500">
-              {dataset ? 'データ出典: キクタンSuper（端末内のJSON）' : 'データ出典: 受かる英語 - LEAP 改訂版 単語一覧'}
+              {custom ? 'カスタムモード（このブラウザーに保存）' : dataset ? 'データ出典: キクタンSuper（端末内のJSON）' : 'データ出典: 受かる英語 - LEAP 改訂版 単語一覧'}
             </Text>
             <Text fontSize="xs" color="gray.500" fontWeight="semibold">
               LEAPER ver{packageJson.version}

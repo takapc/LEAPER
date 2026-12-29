@@ -46,6 +46,7 @@ export function RangeSelector({
   onToggleTag,
   onStartRangeChange,
   onTogglePart,
+  custom,
   partRanges,
   selectedTags,
   selectedParts,
@@ -58,10 +59,10 @@ export function RangeSelector({
           <TabList aria-label="出題条件">
             {Object.keys(partRanges).length > 0 && <Tab flex={1} minW={0} px={2} whiteSpace="nowrap">Part選択</Tab>}
             <Tab flex={1} minW={0} px={2} whiteSpace="nowrap">詳細範囲</Tab>
-            <Tab flex={1} minW={0} px={2} whiteSpace="nowrap" gap={2}>
+            {!custom && <Tab flex={1} minW={0} px={2} whiteSpace="nowrap" gap={2}>
               タグ
               {selectedTags.length > 0 && <Badge colorScheme="blue" borderRadius="full">{selectedTags.length}</Badge>}
-            </Tab>
+            </Tab>}
           </TabList>
           {filterError && (
             <Alert status="warning" mt={4} borderRadius="md" fontSize="sm">
@@ -146,7 +147,7 @@ export function RangeSelector({
                 )}
               </VStack>
             </TabPanel>
-            <TabPanel px={0}>
+            {!custom && <TabPanel px={0}>
               <VStack align="stretch" spacing={5}>
                 <Box>
                   <Text fontSize="sm" fontWeight="bold">選んだタグをすべて満たす単語を出題</Text>
@@ -220,10 +221,10 @@ export function RangeSelector({
                   </Button>
                 )}
               </VStack>
-            </TabPanel>
+            </TabPanel>}
           </TabPanels>
           <Text fontSize="xs" color="gray.600" mt={1} aria-live="polite" aria-atomic="true">
-            出題対象 {matchingWordCount.toLocaleString()}語
+            出題対象 {matchingWordCount.toLocaleString()}{custom ? '問' : '語'}
           </Text>
         </Tabs>
       </CardBody>

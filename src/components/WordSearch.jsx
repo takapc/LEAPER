@@ -13,7 +13,8 @@ import {
 import { CloseIcon, SearchIcon } from '@chakra-ui/icons'
 import { searchEnglishWords } from '../utils/quizLogic'
 
-export function WordSearch({ words, onSelectWord }) {
+export function WordSearch({ words, onSelectWord, custom }) {
+  const label = custom ? '問題を検索' : '英単語を検索'
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const results = searchEnglishWords(words, query)
@@ -32,7 +33,7 @@ export function WordSearch({ words, onSelectWord }) {
   return (
     <Box position="relative" w="full" maxW="520px" mx="auto" zIndex={2}>
       <FormControl>
-        <FormLabel fontSize="sm" mb={1}>英単語を検索</FormLabel>
+        <FormLabel fontSize="sm" mb={1}>{label}</FormLabel>
         <InputGroup>
           <Input
             value={query}
@@ -41,9 +42,9 @@ export function WordSearch({ words, onSelectWord }) {
               setIsOpen(true)
             }}
             onFocus={() => setIsOpen(true)}
-            placeholder="例: agree"
+            placeholder={custom ? 'キーワードを入力' : '例: agree'}
             bg="white"
-            aria-label="英単語を検索"
+            aria-label={label}
             autoComplete="off"
           />
           <InputRightElement>
@@ -91,14 +92,14 @@ export function WordSearch({ words, onSelectWord }) {
                   justifyContent="space-between"
                   role="option"
                 >
-                  <Text fontWeight="bold">{word.word}</Text>
+                  <Text whiteSpace="normal" textAlign="left" fontWeight="bold" overflowWrap="anywhere">{word.word}</Text>
                   <Text fontSize="xs" color="gray.500">No. {word.id}</Text>
                 </Button>
               ))}
             </VStack>
           ) : (
             <Text p={4} fontSize="sm" color="gray.500">
-              一致する英単語がありません
+              一致する{custom ? '問題' : '英単語'}がありません
             </Text>
           )}
         </Box>

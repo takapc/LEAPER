@@ -132,7 +132,7 @@ export function filterWordsByCriteria(words, {
 
 export function searchEnglishWords(words, query, limit = 10) {
   const normalizedQuery = query.trim().toLocaleLowerCase('en')
-  if (!normalizedQuery || !/[a-z]/.test(normalizedQuery)) return []
+  if (!normalizedQuery) return []
 
   return words
     .filter((word) => word.word.toLocaleLowerCase('en').includes(normalizedQuery))

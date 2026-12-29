@@ -68,26 +68,33 @@ export function validateKikutanFilters(value) {
 }
 
 export function createKikutanStore(getStorage = () => localStorage) {
-  const read = (key, fallback) => {
-    try { return JSON.parse(getStorage().getItem(KIKUTAN_PREFIX + key)) ?? fallback } catch { return fallback }
+  return {
+    ...createStudyProgress(getStorage, KIKUTAN_PREFIX),
+    readData() {
+      let value
+      try { value = JSON.parse(getStorage().getItem(KIKUTAN_PREFIX + 'data')) ?? [] } catch { return [] }
+      if (value.length === 0) return []
+      return validateKikutanData(value)
+    },
+    importData(incoming) {
+      const merged = mergeKikutanData(this.readData(), incoming)
+      getStorage().setItem(KIKUTAN_PREFIX + 'data', JSON.stringify(merged)) // Failure must not be presented as a successful persistent import.
+      return merged
+    },
   }
-  const write = (key, value) => { getStorage().setItem(KIKUTAN_PREFIX + key, JSON.stringify(value)) }
+}
+
+export function createStudyProgress(getStorage, prefix) {
+  const read = (key, fallback) => {
+    try { return JSON.parse(getStorage().getItem(prefix + key)) ?? fallback } catch { return fallback }
+  }
+  const write = (key, value) => { getStorage().setItem(prefix + key, JSON.stringify(value)) }
   const safeWrite = (key, value) => { try { write(key, value) } catch { /* Keep the active session usable. */ } }
   const ids = (key) => {
     const value = read(key, [])
     return Array.isArray(value) ? [...new Set(value.filter((id) => Number.isSafeInteger(id) && id > 0))] : []
   }
   return {
-    readData() {
-      const value = read('data', [])
-      if (value.length === 0) return []
-      return validateKikutanData(value)
-    },
-    importData(incoming) {
-      const merged = mergeKikutanData(this.readData(), incoming)
-      write('data', merged) // Failure must not be presented as a successful persistent import.
-      return merged
-    },
     getUsedWordIdsFromLocalStorage: () => ids('used'),
     saveUsedWordIdsToLocalStorage: (value) => safeWrite('used', value),
     clearUsedWordIdsFromLocalStorage: () => safeWrite('used', []),
@@ -102,7 +109,7 @@ export function createKikutanStore(getStorage = () => localStorage) {
       try { return validateKikutanFilters(read('filters', defaultFilters())) } catch { return defaultFilters() }
     },
     validateFilters: validateKikutanFilters,
-    FILTER_PREFERENCES_KEY: KIKUTAN_PREFIX + 'filters',
+    FILTER_PREFERENCES_KEY: prefix + 'filters',
   }
 }
 

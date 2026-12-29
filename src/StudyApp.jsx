@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Badge, Box, Button, IconButton, FormControl, FormLabel, HStack, Modal, ModalBody, ModalCloseButton, ModalContent, ModalFooter, ModalHeader, ModalOverlay, Radio, RadioGroup, Select, Stack, Text, useColorModeValue } from '@chakra-ui/react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Alert, Input, Badge, Box, Button, IconButton, FormControl, FormLabel, HStack, Modal, ModalBody, ModalCloseButton, ModalContent, ModalFooter, ModalHeader, ModalOverlay, Radio, RadioGroup, Select, Stack, Text, useColorModeValue } from '@chakra-ui/react'
 import { SettingsIcon } from '@chakra-ui/icons'
 import App from './App'
 import { KikutanQuiz } from './components/KikutanQuiz'
@@ -9,9 +9,15 @@ import { BrowserSyncSettings } from './components/BrowserSyncSettings'
 import { AdminSettings } from './components/AdminSettings'
 import { browserSyncClient } from './utils/browserSync.js'
 import { REMOTE_STUDY_CHANGE } from './utils/syncEvents.js'
+import { customDataset, importDeck, readActiveDeck, readDecks, saveActiveDeck } from './utils/customDeck.js'
 
 export default function StudyApp() {
   const [settings, setSettings] = useState(readStudySettings)
+  const [decks, setDecks] = useState(readDecks)
+  const [active, setActive] = useState(() => readActiveDeck(decks))
+  const dataset = useMemo(() => active && customDataset(active), [active])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState(settings)
   const [isOpen, setIsOpen] = useState(false)
   const [restoreOnly, setRestoreOnly] = useState(false)
@@ -26,7 +32,7 @@ export default function StudyApp() {
       if (incoming.mode === currentSettings.current.mode && incoming.level === currentSettings.current.level) return
       setRestoreOnly(true)
       setSettings(event.detail.settings.study)
-      setDraft(event.detail.settings.study)
+      setDraft((current) => current.mode.startsWith('custom:') ? current : incoming)
     }
     window.addEventListener(REMOTE_STUDY_CHANGE, receive)
     return () => window.removeEventListener(REMOTE_STUDY_CHANGE, receive)
@@ -43,11 +49,15 @@ export default function StudyApp() {
         zIndex={1}
         boxSize="44px"
         onClick={() => {
-          setDraft(settings)
+          setError('')
+          setDraft(active ? { ...settings, mode: 'custom:' + active.name } : settings)
           setIsOpen(true)
         }}
       />
-      {settings.mode === 'leap' ? <App restoreOnly={restoreOnly} /> : settings.mode === 'kikutan-super' ? <KikutanQuiz restoreOnly={restoreOnly} /> : <SvlQuiz key={settings.level} level={settings.level} restoreOnly={restoreOnly} />}
+      {active ? <App key={'custom:' + active.name} dataset={dataset} />
+        : settings.mode === 'leap' ? <App restoreOnly={restoreOnly} />
+          : settings.mode === 'kikutan-super' ? <KikutanQuiz restoreOnly={restoreOnly} />
+            : <SvlQuiz key={settings.level} level={settings.level} restoreOnly={restoreOnly} />}
       <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} initialFocusRef={initialFocusRef} isCentered scrollBehavior="inside">
         <ModalOverlay />
         <ModalContent mx={4}>
@@ -62,6 +72,11 @@ export default function StudyApp() {
                     <Radio value="leap" ref={initialFocusRef}>LEAP</Radio>
                     <Radio value="kikutan-super">キクタンSuper</Radio>
                     <Radio value="svl"><HStack><Text>SVL12000</Text><Badge colorScheme="purple">ベータ</Badge></HStack></Radio>
+                    {decks.map(({ name, words }) => (
+                      <Radio key={name} value={'custom:' + name} minH="40px">
+                        <Text overflowWrap="anywhere">{name}（{words.length}問）</Text>
+                      </Radio>
+                    ))}
                   </Stack>
                 </RadioGroup>
               </FormControl>
@@ -74,16 +89,42 @@ export default function StudyApp() {
                 </FormControl>
                 <Text fontSize="sm" color="gray.600">試験提供中です。単語と意味だけで学習できます。初回の読み込みには通信が必要です。</Text>
               </>}
+              <FormControl>
+                <FormLabel htmlFor="custom-json">カスタムモードを追加</FormLabel>
+                <Input id="custom-json" type="file" accept=".json,application/json" p={1} isDisabled={busy}
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (!file) return
+                    setBusy(true)
+                    setError('')
+                    try {
+                      const next = importDeck(await file.text(), file.name)
+                      setDecks(next)
+                      setDraft((value) => ({ ...value, mode: 'custom:' + next.at(-1).name }))
+                    } catch (err) { setError(err.message) }
+                    finally { setBusy(false) }
+                  }} />
+                {error && <Alert status="error">{error}</Alert>}
+                <Text fontSize="sm" mt={2}>選んだJSONをすぐに保存します。教材名は未指定ならファイル名になります。教材と進捗は同期されません。</Text>
+                <Text as="code" fontSize="xs" overflowWrap="anywhere">{'[{"question":"日本の首都","answer":"東京"}]'}</Text>
+                {draft.mode.startsWith('custom:') && <Text role="status" overflowWrap="anywhere">選択中　{draft.mode.slice(7)}</Text>}
+              </FormControl>
               <BrowserSyncSettings />
               <AdminSettings />
             </Stack>
           </ModalBody>
           <ModalFooter gap={3}>
             <Button variant="ghost" onClick={() => setIsOpen(false)}>キャンセル</Button>
-            <Button colorScheme="teal" onClick={() => {
-              saveStudySettings(draft)
-              setRestoreOnly(false)
-              setSettings(draft)
+            <Button isDisabled={busy} colorScheme="teal" onClick={() => {
+              const deck = decks.find(({ name }) => draft.mode === 'custom:' + name)
+              saveActiveDeck(deck)
+              setActive(deck)
+              if (!deck) {
+                saveStudySettings(draft)
+                setRestoreOnly(false)
+                setSettings(draft)
+              }
               setIsOpen(false)
             }}>変更する</Button>
           </ModalFooter>
