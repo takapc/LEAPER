@@ -39,11 +39,10 @@ import {
   saveTotalQuizCountToLocalStorage,
 } from './utils/learningStats'
 import {
-  getPendingGlobalQuizCount,
   queueGlobalQuizIncrement,
   queueInitialGlobalQuizCount,
-  syncGlobalQuizCount,
 } from './utils/globalQuizCount'
+import { GlobalQuizTotal } from './components/GlobalQuizTotal'
 import { DataImporter } from './components/DataImporter'
 import { PronounceButton } from './components/PronounceButton'
 import { RelatedWordsModal } from './components/RelatedWordsModal'
@@ -93,8 +92,6 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
   })
   const usedWordIdsRef = useRef(usedWordIds)
   const [totalQuizCount, setTotalQuizCount] = useState(() => getTotalQuizCountFromLocalStorage())
-  const [globalQuizCount, setGlobalQuizCount] = useState(null)
-  const [globalQuizCountStatus, setGlobalQuizCountStatus] = useState('loading')
   const [navigation, setNavigation] = useState({ history: [], index: -1 })
   const { history: wordHistory, index: historyIndex } = navigation
   const canGoPrevious = historyIndex > 0
@@ -117,7 +114,6 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false)
   const resetCancelRef = useRef()
   const handleNextRef = useRef(() => {})
-  const globalQuizCountTimerRef = useRef()
   const AUTO_PLAY_MS = 3000
   const AUTO_PLAY_REVEAL_MS = 1500
 
@@ -201,30 +197,8 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
     loadWordData()
   }, [])
 
-  const refreshGlobalQuizCount = () => {
-    setGlobalQuizCountStatus('loading')
-    return syncGlobalQuizCount()
-      .then((serverCount) => {
-        setGlobalQuizCount(serverCount + getPendingGlobalQuizCount())
-        setGlobalQuizCountStatus('ready')
-      })
-      .catch((syncError) => {
-        console.error('共有累計語数の同期に失敗しました:', syncError)
-        setGlobalQuizCountStatus('unavailable')
-      })
-  }
-
   useEffect(() => {
-    // 既存ユーザーの端末内累計も、初回だけ共有カウンターへ移す。
     if (!dataset) queueInitialGlobalQuizCount(totalQuizCount)
-    refreshGlobalQuizCount()
-
-    const handleOnline = () => refreshGlobalQuizCount()
-    window.addEventListener('online', handleOnline)
-    return () => {
-      window.removeEventListener('online', handleOnline)
-      clearTimeout(globalQuizCountTimerRef.current)
-    }
   }, [])
 
   const loadWordData = async () => {
@@ -554,9 +528,6 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
 
   const incrementTotalQuizCount = () => {
     queueGlobalQuizIncrement()
-    setGlobalQuizCount((count) => count === null ? null : count + 1)
-    clearTimeout(globalQuizCountTimerRef.current)
-    globalQuizCountTimerRef.current = setTimeout(refreshGlobalQuizCount, 5000)
 
     setTotalQuizCount((count) => {
       const updated = count + 1
@@ -757,13 +728,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
               <Text color="teal.600" fontSize="sm" fontWeight="bold">
                 あなたの累計 {totalQuizCount.toLocaleString()}{unit}
               </Text>
-              <Text color="purple.600" fontSize="sm" fontWeight="bold">
-                {globalQuizCountStatus === 'ready'
-                  ? `みんなの累計 ${globalQuizCount.toLocaleString()}語`
-                  : globalQuizCountStatus === 'unavailable'
-                    ? 'みんなの累計 オフライン'
-                    : 'みんなの累計 集計中…'}
-              </Text>
+              <GlobalQuizTotal />
             </HStack>
             {totalInRange > 0 && (
               <Box mt={3} mx="auto" maxW="280px" w="full">

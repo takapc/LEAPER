@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Alert, AlertIcon, Badge, Box, Button, Card, CardBody, Container, Heading, HStack, Link, Spinner, Text, VStack, useColorModeValue } from '@chakra-ui/react'
 import { advanceSvlSession, levelLabel, loadSvlLevel, SVL_SOURCE } from '../utils/svlData'
 import { getTotalQuizCountFromLocalStorage, saveTotalQuizCountToLocalStorage } from '../utils/learningStats'
-import { queueGlobalQuizIncrement, queueInitialGlobalQuizCount, syncGlobalQuizCount } from '../utils/globalQuizCount'
+import { queueGlobalQuizIncrement, queueInitialGlobalQuizCount } from '../utils/globalQuizCount'
+import { GlobalQuizTotal } from './GlobalQuizTotal'
 import packageJson from '../../package.json'
 
 const emptySession = () => ({ history: [], index: -1, usedIds: [] })
@@ -15,7 +16,6 @@ export function SvlQuiz({ level, restoreOnly = false }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [retry, setRetry] = useState(0)
-  const syncTimer = useRef()
   const bg = useColorModeValue('gray.50', 'gray.900')
   const cardBg = useColorModeValue('white', 'gray.800')
 
@@ -29,8 +29,6 @@ export function SvlQuiz({ level, restoreOnly = false }) {
       queueInitialGlobalQuizCount(count)
       saveTotalQuizCountToLocalStorage(count + 1)
       queueGlobalQuizIncrement()
-      clearTimeout(syncTimer.current)
-      syncTimer.current = setTimeout(() => { syncGlobalQuizCount().catch(() => {}) }, 500)
     }
   }
 
@@ -55,17 +53,6 @@ export function SvlQuiz({ level, restoreOnly = false }) {
     return () => { active = false }
   }, [level, retry])
 
-  useEffect(() => {
-    const sync = () => { syncGlobalQuizCount().catch(() => {}) }
-    window.addEventListener('online', sync)
-    return () => {
-      window.removeEventListener('online', sync)
-      clearTimeout(syncTimer.current)
-      // Flush on mode changes; failures stay in the durable shared queue.
-      sync()
-    }
-  }, [])
-
   const word = session.history[session.index]
   return (
     <Box minH="100vh" bg={bg} py={{ base: 6, md: 10 }}>
@@ -74,6 +61,7 @@ export function SvlQuiz({ level, restoreOnly = false }) {
           <Box textAlign="center">
             <Heading as="h1" size={{ base: 'lg', md: 'xl' }} pr={{ base: 12, md: 16 }} minH="44px">SVL12000 <Badge colorScheme="purple" verticalAlign="middle">ベータ</Badge></Heading>
             <Text mt={2} color="gray.600">{levelLabel(level)}{words.length > 0 ? ` ・ ${words.length.toLocaleString()}語` : ''}</Text>
+            <GlobalQuizTotal />
           </Box>
           {loading ? <VStack role="status" py={12}><Spinner /><Text>{levelLabel(level)}を読み込んでいます…</Text></VStack> : error ? (
             <VStack align="stretch"><Alert status="error"><AlertIcon />{error}</Alert><Button onClick={() => setRetry((value) => value + 1)}>再試行</Button></VStack>
