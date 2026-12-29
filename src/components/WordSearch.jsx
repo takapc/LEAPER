@@ -13,7 +13,7 @@ import {
 import { CloseIcon, SearchIcon } from '@chakra-ui/icons'
 import { searchEnglishWords, searchWords } from '../utils/quizLogic'
 
-export function WordSearch({ words, onSelectWord, onShogi, searchLabel, searchExample, language = 'en' }) {
+export function WordSearch({ custom, words, onSelectWord, onShogi, searchLabel, searchExample, language = 'en' }) {
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const isJapanese = language === 'ja'
@@ -100,14 +100,14 @@ export function WordSearch({ words, onSelectWord, onShogi, searchLabel, searchEx
                   justifyContent="space-between"
                   role="option"
                 >
-                  <Text fontWeight="bold">{word.word}</Text>
+                  <Text whiteSpace="normal" textAlign="left" fontWeight="bold" overflowWrap="anywhere">{word.word}</Text>
                   <Text fontSize="xs" color="gray.500">No. {word.id}</Text>
                 </Button>
               ))}
             </VStack>
           ) : (
             <Text p={4} fontSize="sm" color="gray.500">
-              {isJapanese ? '一致する古文単語がありません' : '一致する英単語がありません'}
+              {custom ? '一致する問題がありません' : isJapanese ? '一致する古文単語がありません' : '一致する英単語がありません'}
             </Text>
           )}
         </Box>

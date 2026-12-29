@@ -39,11 +39,10 @@ import {
   saveTotalQuizCountToLocalStorage,
 } from './utils/learningStats'
 import {
-  getPendingGlobalQuizCount,
   queueGlobalQuizIncrement,
   queueInitialGlobalQuizCount,
-  syncGlobalQuizCount,
 } from './utils/globalQuizCount'
+import { GlobalQuizTotal } from './components/GlobalQuizTotal'
 import { DataImporter } from './components/DataImporter'
 import { PronounceButton } from './components/PronounceButton'
 import { RelatedWordsModal } from './components/RelatedWordsModal'
@@ -96,12 +95,10 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
   })
   const usedWordIdsRef = useRef(usedWordIds)
   const [totalQuizCount, setTotalQuizCount] = useState(() => getTotalQuizCountFromLocalStorage())
-  const [globalQuizCount, setGlobalQuizCount] = useState(null)
-  const [globalQuizCountStatus, setGlobalQuizCountStatus] = useState('loading')
   const [navigation, setNavigation] = useState({ history: [], index: -1 })
   const { history: wordHistory, index: historyIndex } = navigation
   const canGoPrevious = historyIndex > 0
-  const toast = useToast() // モダンなトースト通知用
+  const toast = useToast({ position: dataset?.custom ? 'bottom' : 'top' }) // モダンなトースト通知用
 
   // 範囲指定の状態
   const [startRange, setStartRange] = useState(initialPreferences.range?.start.toString() || '')
@@ -120,10 +117,11 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false)
   const resetCancelRef = useRef()
   const handleNextRef = useRef(() => {})
-  const globalQuizCountTimerRef = useRef()
   const AUTO_PLAY_MS = 3000
   const AUTO_PLAY_REVEAL_MS = 1500
 
+  const custom = dataset?.custom
+  const unit = custom ? '問' : '語'
   const partRanges = dataset?.partRanges ?? (dataset ? {} : PART_RANGES)
   const rangeGroupLabel = dataset?.rangeGroupLabel ?? 'Part'
   const supportsPartOfSpeech = !dataset?.partOfSpeechLabels || Object.keys(dataset.partOfSpeechLabels).length > 0
@@ -204,30 +202,8 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
     loadWordData()
   }, [])
 
-  const refreshGlobalQuizCount = () => {
-    setGlobalQuizCountStatus('loading')
-    return syncGlobalQuizCount()
-      .then((serverCount) => {
-        setGlobalQuizCount(serverCount + getPendingGlobalQuizCount())
-        setGlobalQuizCountStatus('ready')
-      })
-      .catch((syncError) => {
-        console.error('共有累計語数の同期に失敗しました:', syncError)
-        setGlobalQuizCountStatus('unavailable')
-      })
-  }
-
   useEffect(() => {
-    // 既存ユーザーの端末内累計も、初回だけ共有カウンターへ移す。
     if (!dataset) queueInitialGlobalQuizCount(totalQuizCount)
-    refreshGlobalQuizCount()
-
-    const handleOnline = () => refreshGlobalQuizCount()
-    window.addEventListener('online', handleOnline)
-    return () => {
-      window.removeEventListener('online', handleOnline)
-      clearTimeout(globalQuizCountTimerRef.current)
-    }
   }, [])
 
   const loadWordData = async () => {
@@ -524,7 +500,6 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
         status: 'info',
         duration: 4000,
         isClosable: true,
-        position: 'top',
       })
 
       // リセット後は、その範囲（または全体）から改めてランダムに1問出題
@@ -558,9 +533,6 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
 
   const incrementTotalQuizCount = () => {
     queueGlobalQuizIncrement()
-    setGlobalQuizCount((count) => count === null ? null : count + 1)
-    clearTimeout(globalQuizCountTimerRef.current)
-    globalQuizCountTimerRef.current = setTimeout(refreshGlobalQuizCount, 5000)
 
     setTotalQuizCount((count) => {
       const updated = count + 1
@@ -735,7 +707,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
         <VStack spacing={6} align="stretch">
           {/* ヘッダー */}
           <Box textAlign="center">
-            <Heading as="h1" size={{ base: 'lg', md: 'xl' }} mb={2} pr={{ base: 12, md: 16 }} minH="44px">
+            <Heading as="h1" size={{ base: 'lg', md: 'xl' }} mb={2} pr={{ base: 12, md: 16 }} minH="44px" overflowWrap="anywhere">
               {dataset?.title ?? 'LEAP 英単語クイズ'}
             </Heading>
             <Text color="gray.600" fontSize="sm">
@@ -747,27 +719,21 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
                       </>
                     ) : (
                       <>
-                        No. {appliedRange.start}～{appliedRange.end} ({filteredWords.length}語)
+                        No. {appliedRange.start}～{appliedRange.end} ({filteredWords.length}{unit})
                       </>
                     )}
                   </>
                 ) : (
-                  <>全{words.length}語からランダムに出題</>
+                  <>全{words.length}{unit}からランダムに出題</>
                 )}
                 {isCheckedOnlyActive && <> ・ 間違えた問題のみ</>}
                 {selectedTags.length > 0 && <> ・ {selectedTags.map((tag) => WORD_TAG_LABELS[tag]).join('・')}</>}
             </Text>
             <HStack justify="center" spacing={3} mt={1} flexWrap="wrap">
               <Text color="teal.600" fontSize="sm" fontWeight="bold">
-                あなたの累計 {totalQuizCount.toLocaleString()}語
+                あなたの累計 {totalQuizCount.toLocaleString()}{unit}
               </Text>
-              <Text color="purple.600" fontSize="sm" fontWeight="bold">
-                {globalQuizCountStatus === 'ready'
-                  ? `みんなの累計 ${globalQuizCount.toLocaleString()}語`
-                  : globalQuizCountStatus === 'unavailable'
-                    ? 'みんなの累計 オフライン'
-                    : 'みんなの累計 集計中…'}
-              </Text>
+              <GlobalQuizTotal />
             </HStack>
             {totalInRange > 0 && (
               <Box mt={3} mx="auto" maxW="280px" w="full">
@@ -789,7 +755,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
             )}
           </Box>
 
-          <WordSearch words={words} onSelectWord={handleSearchWordSelect} language={dataset?.language}
+          <WordSearch custom={custom} words={words} onSelectWord={handleSearchWordSelect} language={dataset?.language}
             searchLabel={dataset?.searchLabel} searchExample={dataset?.searchExample} onShogi={() => setShogi(true)} />
           {shogi !== null && <Suspense fallback={null}>
             <ShogiDialog isOpen={shogi} onClose={() => setShogi(false)} />
@@ -843,7 +809,8 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
                       letterSpacing="wide"
                       wordBreak="break-word"
                       textAlign="center"
-                      lineHeight="1"
+                      whiteSpace={custom ? 'pre-wrap' : undefined}
+                      lineHeight={custom ? '1.4' : '1'}
                       display="inline-flex"
                       alignItems="center"
                     >
@@ -866,7 +833,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
                     {showAnswer ? (
                       <>
                         <Text fontSize="sm" color="gray.500" mb={2}>
-                          意味
+                          {custom ? '答え' : '意味'}
                         </Text>
                         <Box flex="1" overflowY="auto" overflowWrap="anywhere">
                           <VStack align="stretch" spacing={2}>
@@ -874,6 +841,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
                               <Text
                                 key={index}
                                 fontSize={{ base: 'md', md: 'lg' }}
+                                whiteSpace={custom ? 'pre-wrap' : undefined}
                                 lineHeight="tall"
                               >
                                 {line}
@@ -986,13 +954,14 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
 
           {/* 範囲指定パネル */}
           <RangeSelector
+            custom={custom}
             partOfSpeechLabels={dataset?.partOfSpeechLabels}
             cardBg={cardBg}
             checkedWordCount={checkedWordIds.length}
             endRange={endRange}
             isRangeActive={isRangeActive}
             isCheckedOnlyActive={isCheckedOnlyActive}
-            maxWordId={words.length > 0 ? Math.max(...words.map((word) => word.id)) : 0}
+            maxWordId={words.length > 0 ? words.reduce((max, word) => Math.max(max, word.id), 0) : 0}
             onApplyRange={() => applyRange()}
             onEndRangeChange={(value) => {
               setEndRange(value)
@@ -1064,7 +1033,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
           <VStack spacing={2} textAlign="center" mt={4}>
             {dataset ? dataControl : <DataImporter onDataImported={handleDataImported} />}
             <Text fontSize="xs" color="gray.500">
-              {dataset?.language !== 'ja' && (!dataset || dataControl) && (dataset ? '追加データは上のファイル選択から読み込めます' : 'データを更新する場合は「データをインポート」からJSONファイルを読み込めます')}
+              {custom ? '設定から教材を追加・切り替えできます' : dataset?.language !== 'ja' && (!dataset || dataControl) && (dataset ? '追加データは上のファイル選択から読み込めます' : 'データを更新する場合は「データをインポート」からJSONファイルを読み込めます')}
             </Text>
             <Text fontSize="xs" color="gray.500">
               データ出典: {dataset?.source ?? '受かる英語 - LEAP 改訂版 単語一覧'}
