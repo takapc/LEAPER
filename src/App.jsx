@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import {
   Box,
   Container,
@@ -62,6 +62,8 @@ import { defaultFilters, FILTER_PREFERENCES_KEY, readFilterPreferences, validate
 import { notifyStudyChange, REMOTE_STUDY_CHANGE } from './utils/syncEvents.js'
 import { isImportedDataset, setImportedDataset } from './utils/studyDataset.js'
 
+const ShogiDialog = lazy(() => import('./components/ShogiDialog.jsx'))
+
 const defaultServices = {
   getUsedWordIdsFromLocalStorage, saveUsedWordIdsToLocalStorage, clearUsedWordIdsFromLocalStorage,
   getCheckedWordIdsFromCookie, saveCheckedWordIdsToCookie,
@@ -76,6 +78,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
     getTotalQuizCountFromLocalStorage, saveTotalQuizCountToLocalStorage,
     readFilterPreferences, validateFilters, FILTER_PREFERENCES_KEY,
   } = dataset?.services ?? defaultServices
+  const [shogi, setShogi] = useState(null)
   const [initialPreferences] = useState(readFilterPreferences)
   const activePreferences = useRef(initialPreferences)
   const [words, setWords] = useState([]) // 全単語データ
@@ -119,7 +122,9 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
 
   const custom = dataset?.custom
   const unit = custom ? '問' : '語'
-  const partRanges = dataset ? {} : PART_RANGES
+  const partRanges = dataset?.partRanges ?? (dataset ? {} : PART_RANGES)
+  const rangeGroupLabel = dataset?.rangeGroupLabel ?? 'Part'
+  const supportsPartOfSpeech = !dataset?.partOfSpeechLabels || Object.keys(dataset.partOfSpeechLabels).length > 0
 
   // 背景色とテキスト色の設定
   const bgColor = useColorModeValue('gray.50', 'gray.900')
@@ -425,7 +430,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
     })
 
     if (filtered.length === 0) {
-      setFilterError('選択したPartと現在のタグに一致する単語がありません。出題条件は変更していません。')
+      setFilterError(`選択した${rangeGroupLabel}と現在のタグに一致する単語がありません。出題条件は変更していません。`)
       return
     }
 
@@ -703,7 +708,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
           {/* ヘッダー */}
           <Box textAlign="center">
             <Heading as="h1" size={{ base: 'lg', md: 'xl' }} mb={2} pr={{ base: 12, md: 16 }} minH="44px" overflowWrap="anywhere">
-              {custom ? dataset.title : dataset ? 'キクタンSuper' : 'LEAP 英単語クイズ'}
+              {dataset?.title ?? 'LEAP 英単語クイズ'}
             </Heading>
             <Text color="gray.600" fontSize="sm">
                 {isRangeActive ? (
@@ -750,7 +755,11 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
             )}
           </Box>
 
-          <WordSearch custom={custom} words={words} onSelectWord={handleSearchWordSelect} />
+          <WordSearch custom={custom} words={words} onSelectWord={handleSearchWordSelect} language={dataset?.language}
+            searchLabel={dataset?.searchLabel} searchExample={dataset?.searchExample} onShogi={() => setShogi(true)} />
+          {shogi !== null && <Suspense fallback={null}>
+            <ShogiDialog isOpen={shogi} onClose={() => setShogi(false)} />
+          </Suspense>}
 
           {/* 単語カード */}
           {currentWord && (
@@ -781,7 +790,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
                       onClick={toggleCurrentWordChecked}
                     />
                     <Text fontSize="sm" color="gray.500">
-                      No. {currentWord.id}
+                      {Array.isArray(currentWord.refs) && `教材 ${currentWord.refs.join('・')} ｜ `}No. {currentWord.id}
                     </Text>
                   </HStack>
 
@@ -807,7 +816,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
                     >
                       {currentWord.word}
                     </Text>
-                    {!custom && <PronounceButton word={currentWord.word} />}
+                    {dataset?.language !== 'ja' && <PronounceButton word={currentWord.word} />}
                   </Flex>
 
                   {/* 区切り線 */}
@@ -915,7 +924,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
 
           {/* カード補助操作 */}
           <HStack spacing={3} justify="center" flexWrap="wrap" w="full">
-            {!custom && <Button
+            {supportsPartOfSpeech && <Button
               onClick={() => setIsPartOfSpeechHintEnabled((enabled) => !enabled)}
               colorScheme="blue"
               variant={isPartOfSpeechHintEnabled ? 'solid' : 'outline'}
@@ -967,6 +976,7 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
             filterError={filterError}
             matchingWordCount={totalInRange}
             partRanges={partRanges}
+            rangeGroupLabel={rangeGroupLabel}
             selectedTags={selectedTags}
             selectedParts={selectedParts}
             startRange={startRange}
@@ -1023,10 +1033,10 @@ function App({ restoreOnly = false, dataset = null, dataControl = null } = {}) {
           <VStack spacing={2} textAlign="center" mt={4}>
             {dataset ? dataControl : <DataImporter onDataImported={handleDataImported} />}
             <Text fontSize="xs" color="gray.500">
-              {custom ? '設定から教材を追加・切り替えできます' : dataset ? '追加データは上のファイル選択から読み込めます' : 'データを更新する場合は「データをインポート」からJSONファイルを読み込めます'}
+              {custom ? '設定から教材を追加・切り替えできます' : dataset?.language !== 'ja' && (!dataset || dataControl) && (dataset ? '追加データは上のファイル選択から読み込めます' : 'データを更新する場合は「データをインポート」からJSONファイルを読み込めます')}
             </Text>
             <Text fontSize="xs" color="gray.500">
-              {custom ? 'カスタムモード（このブラウザーに保存）' : dataset ? 'データ出典: キクタンSuper（端末内のJSON）' : 'データ出典: 受かる英語 - LEAP 改訂版 単語一覧'}
+              データ出典: {dataset?.source ?? '受かる英語 - LEAP 改訂版 単語一覧'}
             </Text>
             <Text fontSize="xs" color="gray.500" fontWeight="semibold">
               LEAPER ver{packageJson.version}

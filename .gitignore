@@ -10,6 +10,9 @@ node_modules/
 /build
 /dist
 
+# Private vocabulary used by the local development preview
+/src/data/kobun-325.local.json
+
 # Misc
 .DS_Store
 .env.local

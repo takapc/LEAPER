@@ -2,14 +2,29 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Input, Badge, Box, Button, IconButton, FormControl, FormLabel, HStack, Modal, ModalBody, ModalCloseButton, ModalContent, ModalFooter, ModalHeader, ModalOverlay, Radio, RadioGroup, Select, Stack, Text, useColorModeValue } from '@chakra-ui/react'
 import { SettingsIcon } from '@chakra-ui/icons'
 import App from './App'
+import idioms from './data/idioms.json'
+import { createIdiomStore } from './utils/idiomData.js'
 import { KikutanQuiz } from './components/KikutanQuiz'
+import { KobunQuiz } from './components/KobunQuiz'
 import { SvlQuiz } from './components/SvlQuiz'
+import { InorganicQuiz } from './components/InorganicQuiz'
 import { levelLabel, readStudySettings, saveStudySettings, SVL_LEVELS } from './utils/svlData'
 import { BrowserSyncSettings } from './components/BrowserSyncSettings'
 import { AdminSettings } from './components/AdminSettings'
 import { browserSyncClient } from './utils/browserSync.js'
 import { REMOTE_STUDY_CHANGE } from './utils/syncEvents.js'
 import { customDataset, importDeck, readActiveDeck, readDecks, saveActiveDeck } from './utils/customDeck.js'
+import { KOBUN_TITLE } from './utils/kobunData.js'
+
+const idiomDataset = {
+  title: 'イディオム',
+  words: idioms,
+  services: createIdiomStore(idioms.length),
+  partOfSpeechLabels: {},
+  searchLabel: 'イディオムを検索',
+  searchExample: '例: look up',
+  source: 'Next Stage Part 3「イディオムリスト」',
+}
 
 export default function StudyApp() {
   const [settings, setSettings] = useState(readStudySettings)
@@ -37,6 +52,15 @@ export default function StudyApp() {
     window.addEventListener(REMOTE_STUDY_CHANGE, receive)
     return () => window.removeEventListener(REMOTE_STUDY_CHANGE, receive)
   }, [])
+  const quiz = {
+    idioms: <App key="idioms" dataset={idiomDataset} restoreOnly={restoreOnly} />,
+    leap: <App restoreOnly={restoreOnly} />,
+    'kikutan-super': <KikutanQuiz restoreOnly={restoreOnly} />,
+    svl: <SvlQuiz key={settings.level} level={settings.level} restoreOnly={restoreOnly} />,
+    inorganic: <InorganicQuiz />,
+    'kobun-325': <KobunQuiz restoreOnly={restoreOnly} />,
+  }[settings.mode]
+
   return (
     <Box bg={bg} position="relative">
       <IconButton
@@ -54,10 +78,7 @@ export default function StudyApp() {
           setIsOpen(true)
         }}
       />
-      {active ? <App key={'custom:' + active.name} dataset={dataset} />
-        : settings.mode === 'leap' ? <App restoreOnly={restoreOnly} />
-          : settings.mode === 'kikutan-super' ? <KikutanQuiz restoreOnly={restoreOnly} />
-            : <SvlQuiz key={settings.level} level={settings.level} restoreOnly={restoreOnly} />}
+      {active ? <App key={'custom:' + active.name} dataset={dataset} /> : quiz}
       <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} initialFocusRef={initialFocusRef} isCentered scrollBehavior="inside">
         <ModalOverlay />
         <ModalContent mx={4}>
@@ -71,7 +92,10 @@ export default function StudyApp() {
                   <Stack spacing={4}>
                     <Radio value="leap" ref={initialFocusRef}>LEAP</Radio>
                     <Radio value="kikutan-super">キクタンSuper</Radio>
+                    <Radio value="idioms">{idiomDataset.title}</Radio>
+                    <Radio value="kobun-325">{KOBUN_TITLE}</Radio>
                     <Radio value="svl"><HStack><Text>SVL12000</Text><Badge colorScheme="purple">ベータ</Badge></HStack></Radio>
+                    <Radio value="inorganic">無機化学</Radio>
                     {decks.map(({ name, words }) => (
                       <Radio key={name} value={'custom:' + name} minH="40px">
                         <Text overflowWrap="anywhere">{name}（{words.length}問）</Text>

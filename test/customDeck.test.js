@@ -1,15 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { customDataset, importDeck, parseDeck, readActiveDeck, readDecks, saveActiveDeck } from '../src/utils/customDeck.js'
-import { searchEnglishWords } from '../src/utils/quizLogic.js'
+import { searchWords } from '../src/utils/quizLogic.js'
 import { readBrowserData } from '../src/utils/browserData.js'
 
 const cards = [{ question: '憲法第9条', answer: '戦争放棄' }]
 test('custom questions support Japanese and number searches and reject invalid imports', () => {
   const deck = parseDeck(cards, '公共.json')
   assert.equal(deck.name, '公共')
-  const { words } = customDataset(deck)
-  assert.equal(searchEnglishWords(words, '第9')[0].meanings[0].meaning, '戦争放棄')
+  const { words, language } = customDataset(deck)
+  assert.equal(searchWords(words, '第9', language)[0].meanings[0].meaning, '戦争放棄')
   for (const data of [null, [], [{}], [{ word: 'x', meaning: ' ' }], [...cards, { ...cards[0], id: 1 }]]) {
     assert.throws(() => parseDeck(data, 'test.json'))
   }

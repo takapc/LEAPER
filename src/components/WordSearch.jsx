@@ -11,13 +11,14 @@ import {
   VStack,
 } from '@chakra-ui/react'
 import { CloseIcon, SearchIcon } from '@chakra-ui/icons'
-import { searchEnglishWords } from '../utils/quizLogic'
+import { searchEnglishWords, searchWords } from '../utils/quizLogic'
 
-export function WordSearch({ words, onSelectWord, custom }) {
-  const label = custom ? '問題を検索' : '英単語を検索'
+export function WordSearch({ custom, words, onSelectWord, onShogi, searchLabel, searchExample, language = 'en' }) {
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
-  const results = searchEnglishWords(words, query)
+  const isJapanese = language === 'ja'
+  const label = isJapanese ? '古文単語を検索' : '英単語を検索'
+  const results = isJapanese ? searchWords(words, query, language) : searchEnglishWords(words, query)
 
   const handleSelect = (word) => {
     onSelectWord(word)
@@ -32,20 +33,27 @@ export function WordSearch({ words, onSelectWord, custom }) {
 
   return (
     <Box position="relative" w="full" maxW="520px" mx="auto" zIndex={2}>
-      <FormControl>
-        <FormLabel fontSize="sm" mb={1}>{label}</FormLabel>
+      <FormControl as="form" onSubmit={(event) => {
+        event.preventDefault()
+        if (query.trim().toLowerCase() === '/shogi') {
+          handleClear()
+          onShogi()
+        }
+      }}>
+        <FormLabel htmlFor="word-search" fontSize="sm" mb={1}>{searchLabel ?? label}</FormLabel>
         <InputGroup>
           <Input
+            id="word-search"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
               setIsOpen(true)
             }}
             onFocus={() => setIsOpen(true)}
-            placeholder={custom ? 'キーワードを入力' : '例: agree'}
+            placeholder={searchExample ?? (isJapanese ? '例: たまふ' : '例: agree')}
             bg="white"
-            aria-label={label}
             autoComplete="off"
+            enterKeyHint="go"
           />
           <InputRightElement>
             {query ? (
@@ -99,7 +107,7 @@ export function WordSearch({ words, onSelectWord, custom }) {
             </VStack>
           ) : (
             <Text p={4} fontSize="sm" color="gray.500">
-              一致する{custom ? '問題' : '英単語'}がありません
+              {custom ? '一致する問題がありません' : isJapanese ? '一致する古文単語がありません' : '一致する英単語がありません'}
             </Text>
           )}
         </Box>

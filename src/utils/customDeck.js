@@ -1,4 +1,5 @@
-import { createStudyProgress } from './kikutanData.js'
+import { createLocalDatasetStore } from './localDatasetStore.js'
+import { validateKikutanFilters } from './kikutanData.js'
 
 const libraryKey = 'leaper:custom:decks'
 const activeKey = 'leaper:custom:active'
@@ -56,7 +57,14 @@ export function saveActiveDeck(deck) {
 export function customDataset(deck) {
   return {
     custom: true, title: deck.name,
-    services: createStudyProgress(() => localStorage, `leaper:custom:progress:${deck.name}:`),
+    language: 'ja', partOfSpeechLabels: {},
+    searchLabel: '問題を検索', searchExample: 'キーワードを入力',
+    source: 'カスタムモード（このブラウザーに保存）',
+    services: createLocalDatasetStore(`leaper:custom:progress:${deck.name}:`, () => localStorage, (value) => {
+      const filters = validateKikutanFilters(value)
+      if (filters.selectedParts.length || filters.selectedTags.length || filters.hint) throw new Error('Invalid custom filters')
+      return filters
+    }),
     words: deck.words.map(({ id, word, meaning }) => ({
       id, word, meanings: [{ partOfSpeech: '', meaning }], relatedWords: [],
     })),
